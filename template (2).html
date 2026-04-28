@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Дашборд анализа товаров</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --green:#16a34a;
+      --green-soft:#dcfce7;
+      --red:#dc2626;
+      --red-soft:#fee2e2;
+      --amber:#d97706;
+      --amber-soft:#fef3c7;
+      --blue:#2563eb;
+      --blue-soft:#dbeafe;
+      --violet:#7c3aed;
+      --violet-soft:#ede9fe;
+      --shadow:0 10px 30px rgba(31,41,55,.08);
+      --radius:18px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:linear-gradient(180deg,#eef4ff 0%, #f8fbff 100%);
+      color:var(--text);
+    }
+
+    .container{
+      max-width:1700px;
+      margin:0 auto;
+      padding:24px;
+    }
+
+    .hero{
+      background:linear-gradient(135deg,#1d4ed8,#2563eb,#4f46e5);
+      color:#fff;
+      border-radius:28px;
+      padding:28px;
+      box-shadow:var(--shadow);
+      margin-bottom:22px;
+    }
+
+    .hero h1{
+      margin:0 0 8px;
+      font-size:34px;
+      line-height:1.1;
+      font-weight:800;
+      letter-spacing:-.03em;
+    }
+
+    .hero p{
+      margin:0;
+      opacity:.9;
+      font-size:15px;
+    }
+
+    .grid-kpi{
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      gap:16px;
+      margin:22px 0;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:var(--shadow);
+    }
+
+    .kpi-title{
+      color:var(--muted);
+      font-size:13px;
+      margin-bottom:8px;
+    }
+
+    .kpi-value{
+      font-size:30px;
+      font-weight:800;
+      letter-spacing:-.03em;
+      margin-bottom:8px;
+    }
+
+    .badge{
+      display:inline-flex;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .up{background:var(--green-soft); color:var(--green);}
+    .down{background:var(--red-soft); color:var(--red);}
+    .neutral{background:var(--amber-soft); color:var(--amber);}
+
+    .grid-main{
+      display:grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap:18px;
+      margin-bottom:18px;
+    }
+
+    .grid-2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:18px;
+      margin-bottom:18px;
+    }
+
+    .grid-3{
+      display:grid;
+      grid-template-columns: repeat(3,1fr);
+      gap:18px;
+      margin-bottom:18px;
+    }
+
+    .panel{
+      background:#fff;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+
+    .panel h2{
+      margin:0 0 14px;
+      font-size:20px;
+    }
+
+    .panel h3{
+      margin:0 0 12px;
+      font-size:17px;
+    }
+
+    .insights{
+      display:grid;
+      gap:10px;
+    }
+
+    .insight{
+      padding:12px 14px;
+      border-radius:14px;
+      font-size:14px;
+      line-height:1.4;
+      border:1px solid transparent;
+    }
+
+    .insight.good{
+      background:var(--green-soft);
+      color:#14532d;
+      border-color:#bbf7d0;
+    }
+
+    .insight.bad{
+      background:var(--red-soft);
+      color:#7f1d1d;
+      border-color:#fecaca;
+    }
+
+    .insight.info{
+      background:var(--blue-soft);
+      color:#1e3a8a;
+      border-color:#bfdbfe;
+    }
+
+    .top-list{
+      display:grid;
+      gap:10px;
+    }
+
+    .top-item{
+      padding:12px 14px;
+      border:1px solid var(--line);
+      border-radius:14px;
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+    }
+
+    .top-item .name{
+      font-weight:700;
+      font-size:14px;
+      line-height:1.35;
+    }
+
+    .top-item .meta{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:4px;
+    }
+
+    .top-item .val{
+      font-size:14px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+
+    .val.pos{color:var(--green)}
+    .val.neg{color:var(--red)}
+
+    .controls{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+
+    .controls input, .controls select{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px 12px;
+      font-size:14px;
+      min-width:220px;
+      outline:none;
+      background:#fff;
+    }
+
+    .controls input:focus, .controls select:focus{
+      border-color:#93c5fd;
+      box-shadow:0 0 0 4px rgba(37,99,235,.10);
+    }
+
+    .table-wrap{
+      overflow:auto;
+      border:1px solid var(--line);
+      border-radius:14px;
+    }
+
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width:1450px;
+    }
+
+    thead th{
+      position:sticky;
+      top:0;
+      background:#f8fafc;
+      z-index:2;
+      padding:13px 12px;
+      font-size:12px;
+      color:#334155;
+      border-bottom:1px solid var(--line);
+      text-align:left;
+      cursor:pointer;
+      white-space:nowrap;
+    }
+
+    tbody td{
+      padding:12px;
+      border-bottom:1px solid #eef2f7;
+      font-size:14px;
+      vertical-align:top;
+    }
+
+    tbody tr:hover{
+      background:#f9fbff;
+    }
+
+    .product{
+      min-width:300px;
+      font-weight:600;
+    }
+
+    .code{
+      color:var(--muted);
+      font-family:ui-monospace, Menlo, monospace;
+      font-size:12px;
+      white-space:nowrap;
+    }
+
+    .num{
+      font-variant-numeric: tabular-nums;
+      white-space:nowrap;
+      font-weight:600;
+    }
+
+    .chip{
+      display:inline-block;
+      padding:5px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+    }
+
+    .growth-pos{background:var(--green-soft); color:var(--green);}
+    .growth-neg{background:var(--red-soft); color:var(--red);}
+    .growth-neu{background:#f3f4f6; color:#6b7280;}
+
+    .footer-note{
+      margin-top:12px;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    canvas{
+      width:100% !important;
+      height:320px !important;
+    }
+
+    @media (max-width: 1300px){
+      .grid-kpi{grid-template-columns:repeat(2,1fr)}
+      .grid-main{grid-template-columns:1fr}
+      .grid-2{grid-template-columns:1fr}
+      .grid-3{grid-template-columns:1fr}
+    }
+
+    @media (max-width: 700px){
+      .container{padding:14px}
+      .hero h1{font-size:25px}
+      .grid-kpi{grid-template-columns:1fr}
+      .controls input,.controls select{width:100%; min-width:100%;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>Дашборд анализа товаров</h1>
+      <p>Периоды: 09.04–15.04 vs 16.04–22.04 · GMV · маркетинг · ДРР · цена · лучшие и худшие результаты</p>
+    </section>
+
+    <section class="grid-kpi">
+      <div class="card">
+        <div class="kpi-title">GMV 09.04–15.04</div>
+        <div class="kpi-value">2 791 118 ₽</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">GMV 16.04–22.04</div>
+        <div class="kpi-value">2 874 259 ₽</div>
+        <span class="badge up">▲ +3%</span>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Маркетинг 09.04–15.04</div>
+        <div class="kpi-value">406 193 ₽</div>
+      </div>
+      <div class="card">
+        <div class="kpi-title">Маркетинг 16.04–22.04</div>
+        <div class="kpi-value">407 614 ₽</div>
+        <span class="badge neutral">≈ 0%</span>
+      </div>
+      <div class="card">
+        <div class="kpi-title">ДРР</div>
+        <div class="kpi-value">15%</div>
+        <span class="badge neutral">почти без изменений</span>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="panel">
+        <h2>Сравнение GMV по периодам</h2>
+        <canvas id="gmvCompareChart"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2>Автоинсайты</h2>
+        <div class="insights" id="insights"></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <h2>Топ-10 по росту GMV</h2>
+        <canvas id="topGrowthChart"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Топ-10 по падению GMV</h2>
+        <canvas id="topDeclineChart"></canvas>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <h2>Изменение маркетинговых затрат</h2>
+        <canvas id="marketingChangeChart"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Изменение средней цены</h2>
+        <canvas id="priceChangeChart"></canvas>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="panel">
+        <h2>GMV vs Маркетинг</h2>
+        <canvas id="scatterChart"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Лучшие и худшие товары</h2>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <h3>Лучшие</h3>
+            <div class="top-list" id="bestList"></div>
+          </div>
+          <div>
+            <h3>Худшие</h3>
+            <div class="top-list" id="worstList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Детальная таблица</h2>
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="Поиск по товару, артикулу, SSKU">
+        <select id="growthFilter">
+          <option value="all">Все товары</option>
+          <option value="positive">Рост GMV</option>
+          <option value="negative">Падение GMV</option>
+          <option value="zero">Ноль / без изменений</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table id="reportTable">
+          <thead>
+            <tr>
+              <th data-type="text">Товар</th>
+              <th data-type="number">Артикул</th>
+              <th data-type="text">SSKU</th>
+              <th data-type="number">GMV 9.04–15.04</th>
+              <th data-type="number">GMV 16.04–22.04</th>
+              <th data-type="percent">Прирост GMV</th>
+              <th data-type="number">Маркетинг 9.04–15.04</th>
+              <th data-type="number">Маркетинг 16.04–22.04</th>
+              <th data-type="percent">Прирост маркетинга</th>
+              <th data-type="percent">ДРР 16.04–22.04</th>
+              <th data-type="percent">ДРР 9.04–15.04</th>
+              <th data-type="percent">Изменение ДРР</th>
+              <th data-type="number">Цена 9.04–15.04</th>
+              <th data-type="number">Цена 16.04–22.04</th>
+              <th data-type="percent">Изменение цены</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td>ИТОГ</td>
+              <td></td>
+              <td></td>
+              <td class="num">2 791 118</td>
+              <td class="num">2 874 259</td>
+              <td><span class="chip growth-pos">3%</span></td>
+              <td class="num">-406 193</td>
+              <td class="num">-407 614</td>
+              <td><span class="chip growth-neu">0%</span></td>
+              <td class="num">-15%</td>
+              <td class="num">-14%</td>
+              <td><span class="chip growth-neu">0%</span></td>
+              <td class="num">5 930</td>
+              <td class="num">5 922</td>
+              <td><span class="chip growth-neu">0%</span></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="footer-note">Нажимай на заголовки таблицы для сортировки. Графики построены автоматически по данным ниже.</div>
+    </section>
+  </div>
+
+  <script>
+    const data = [
+      {product:"Свеча конусная Nokus, 1 шт. в упаковке, 36 см.", article:547355984, ssku:"904828.СК36/01-2", gmv1:0, gmv2:0, growth:null, m1:-440, m2:-3256, mgrowth:640, drr2:null, drr1:null, drrchg:null, p1:708, p2:712, pchg:1},
+      {product:"Смеситель с гибким изливом Oklem, хром, OKL7.C1JS.022", article:332062866, ssku:"903113.OKL7.C1JS.022-2", gmv1:0, gmv2:11275, growth:null, m1:-3553, m2:-6518, mgrowth:83, drr2:null, drr1:-58, drrchg:null, p1:4764, p2:3938, pchg:-17},
+      {product:"Мягкая игрушка символ года 2026 лошадка Оззи из Плюшвиля", article:548465098, ssku:"904772.AKGY0404-2", gmv1:0, gmv2:1530, growth:null, m1:-5031, m2:-7704, mgrowth:53, drr2:null, drr1:-504, drrchg:null, p1:550, p2:554, pchg:1},
+      {product:"Сапборд надувной Fizard FDF, 380, 380х86х15 см, желтый", article:341206698, ssku:"901629.FDF380-YE-2", gmv1:21811, gmv2:236535, growth:984, m1:-30164, m2:-3975, mgrowth:-87, drr2:-138, drr1:-2, drrchg:137, p1:16851, p2:14025, pchg:-17},
+      {product:"Коврик FLG8.TMMN.042, 80x50 см, тёмный графит", article:330995367, ssku:"903111.FLG8.TMMN.042-2", gmv1:2361, gmv2:22122, growth:837, m1:-2795, m2:-22427, mgrowth:702, drr2:-118, drr1:-101, drrchg:17, p1:1548, p2:1593, pchg:3},
+      {product:"Триммер электрический NTE-1500S, 1500 Вт, разъемная штанга", article:299111917, ssku:"901068.NTE-1500S-2", gmv1:98415, gmv2:315389, growth:220, m1:-20480, m2:-21957, mgrowth:7, drr2:-21, drr1:-7, drrchg:14, p1:6560, p2:5260, pchg:-20},
+      {product:"Батарейка крона алкалиновая Everyday Batteries, 6LR61, 1 шт.", article:211664319, ssku:"901994.CMBTE-6LR61-01PK-2", gmv1:1972, gmv2:5972, growth:203, m1:-1821, m2:-5439, mgrowth:199, drr2:-92, drr1:-91, drrchg:1, p1:170, p2:172, pchg:1},
+      {product:"Светодиодная лампа А60 E27 12Вт, 4000K", article:293922846, ssku:"902240.11124-2", gmv1:1315, gmv2:3134, growth:138, m1:-1471, m2:-4391, mgrowth:199, drr2:-112, drr1:-140, drrchg:-28, p1:370, p2:410, pchg:11},
+      {product:"Светодиодный светильник, 36 Вт, 36WWWCTC", article:306754684, ssku:"902100.36W-W-WCTC-SIM-2", gmv1:27420, gmv2:65054, growth:137, m1:-6119, m2:-13520, mgrowth:121, drr2:-22, drr1:-21, drrchg:2, p1:1783, p2:1793, pchg:1},
+      {product:"Безмешковый циклонный пылесос для дома TVC01C, 1800 Вт", article:338955604, ssku:"904486.TVC01C-2", gmv1:23118, gmv2:54106, growth:134, m1:-449, m2:-5207, mgrowth:1060, drr2:-2, drr1:-10, drrchg:-8, p1:5388, p2:5399, pchg:0},
+      {product:"Аккумуляторная дрель-шуруповерт CD12-2", article:197807773, ssku:"900976.СD12-2-2", gmv1:27303, gmv2:50670, growth:86, m1:-10001, m2:-7653, mgrowth:-23, drr2:-37, drr1:-15, drrchg:22, p1:1121, p2:1026, pchg:-9},
+      {product:"Утюг TVC04I с автоотключением, паровой удар 230 г/мин", article:343682521, ssku:"904494.TVC04I-2", gmv1:53092, gmv2:95310, growth:80, m1:-6584, m2:-11386, mgrowth:73, drr2:-12, drr1:-12, drrchg:0, p1:3827, p2:3812, pchg:0},
+      {product:"Быстрое зарядное устройство для телефона 20W Type-C, USB-A", article:292452339, ssku:"902284.VT-WCH-20-AC-BLK-2", gmv1:3410, gmv2:5751, growth:69, m1:-4267, m2:-4095, mgrowth:-4, drr2:-125, drr1:-71, drrchg:54, p1:415, p2:415, pchg:0},
+      {product:"Штора для ванной Qupla 200х180 см, прохладный серый", article:331035894, ssku:"903111.QPL8.TCDN.024-2", gmv1:5700, gmv2:9176, growth:61, m1:-4960, m2:-8489, mgrowth:71, drr2:-87, drr1:-93, drrchg:-5, p1:1231, p2:1471, pchg:19},
+      {product:"Люстра светодиодная, 44 Вт, со сменой цветовой температуры", article:291183051, ssku:"902163.ACL_017-2", gmv1:21258, gmv2:33259, growth:56, m1:-8615, m2:-11856, mgrowth:38, drr2:-41, drr1:-36, drrchg:5, p1:1694, p2:1704, pchg:1},
+      {product:"Газонокосилка электрическая NLE-32.1200, 32 см, 1200 Вт", article:297951792, ssku:"903299.NLE-32.1200-2", gmv1:141013, gmv2:204917, growth:45, m1:-6434, m2:-10229, mgrowth:59, drr2:-5, drr1:-5, drrchg:0, p1:5965, p2:5499, pchg:-8},
+      {product:"Детский самокат Spotsy, фиолетовый", article:329285224, ssku:"904473.M5lavender-2", gmv1:112768, gmv2:159995, growth:42, m1:-2921, m2:-9195, mgrowth:215, drr2:-3, drr1:-6, drrchg:-3, p1:3874, p2:3696, pchg:-5},
+      {product:"Постельное белье 1.5 сп., серый, 15BL-GR", article:261618485, ssku:"900183.15BL-GR-2", gmv1:11652, gmv2:15836, growth:36, m1:-4747, m2:-10131, mgrowth:113, drr2:-41, drr1:-64, drrchg:-23, p1:2501, p2:2515, pchg:1},
+      {product:"Набор бокалов для вина 2 шт, 450 мл, хрустальное стекло", article:552103073, ssku:"904646.YFPCRG40990450-2", gmv1:38133, gmv2:50485, growth:32, m1:-15624, m2:-17664, mgrowth:13, drr2:-41, drr1:-35, drrchg:6, p1:1453, p2:1392, pchg:-4},
+      {product:"Подгузники на липучках Flexy 3 размер M 6-11 кг 64 шт", article:548265219, ssku:"905366.UTDM64-2", gmv1:42860, gmv2:56286, growth:31, m1:-10340, m2:-8966, mgrowth:-13, drr2:-24, drr1:-16, drrchg:8, p1:940, p2:980, pchg:4},
+      {product:"Форма для запекания Tepta из стекла, 1,6 л", article:334192302, ssku:"905411.GBD-PR-SQ-2", gmv1:11312, gmv2:13552, growth:20, m1:-4246, m2:-12228, mgrowth:188, drr2:-38, drr1:-90, drrchg:-53, p1:708, p2:712, pchg:1},
+      {product:"Шланг для душа нержавеющая сталь, 175 см, HME2.CST7.002", article:262458795, ssku:"901883.HME2.CST7.002-2", gmv1:46952, gmv2:55908, growth:19, m1:-2284, m2:-4088, mgrowth:79, drr2:-5, drr1:-7, drrchg:-2, p1:697, p2:701, pchg:1},
+      {product:"Триммер для стрижки волос TR-6DG, 6 съёмных насадок, серый", article:335435735, ssku:"901549.TR-6DG-2", gmv1:34024, gmv2:39676, growth:17, m1:-3914, m2:-7830, mgrowth:100, drr2:-12, drr1:-20, drrchg:-8, p1:2060, p2:2064, pchg:0},
+      {product:"Фен-стайлер с вращением для волос HBI1417, 8 насадок, кейс", article:643172154, ssku:"901549.HBI1417-2", gmv1:491952, gmv2:497016, growth:1, m1:-91382, m2:-69071, mgrowth:-24, drr2:-19, drr1:-14, drrchg:5, p1:17979, p2:18016, pchg:0},
+      {product:"Чехол Shield Case для iPhone (Айфон) Air", article:528278015, ssku:"901805.SC-IP17AR-SIL-ALD-2", gmv1:6188, gmv2:6197, growth:0, m1:-339, m2:-2338, mgrowth:590, drr2:-5, drr1:-38, drrchg:-32, p1:1160, p2:1163, pchg:0},
+      {product:"Аккумуляторная УШМ 20В, 125 мм, в кейсе", article:209993554, ssku:"900976.AG-20B-2", gmv1:168924, gmv2:166244, growth:-2, m1:-22603, m2:-6241, mgrowth:-72, drr2:-13, drr1:-4, drrchg:10, p1:3966, p2:4009, pchg:1},
+      {product:"Газовая варочная панель HGD62SBGB1 с конфоркой WOK", article:224620232, ssku:"901750.HGD62SBGB1-2", gmv1:91080, gmv2:87498, growth:-4, m1:-16935, m2:-4346, mgrowth:-74, drr2:-19, drr1:-5, drrchg:14, p1:5707, p2:5896, pchg:3},
+      {product:"Фен технический HG-20", article:197053744, ssku:"901068.HG-20-2", gmv1:15975, gmv2:14556, growth:-9, m1:-15950, m2:-2709, mgrowth:-83, drr2:-100, drr1:-19, drrchg:81, p1:1086, p2:1119, pchg:3},
+      {product:"Трехколесный велосипед Windi, чёрный", article:196862127, ssku:"116201.XG112114-3/BL-2", gmv1:653807, gmv2:493437, growth:-25, m1:-32010, m2:-60186, mgrowth:88, drr2:-5, drr1:-12, drrchg:-7, p1:1982, p2:2192, pchg:11},
+      {product:"Велосипед двухколёсный Urbi алюминиевая рама 18\", серый", article:864789208, ssku:"901087.WLN1888-grey-2", gmv1:50228, gmv2:32281, growth:-36, m1:-11823, m2:-3979, mgrowth:-66, drr2:-24, drr1:-12, drrchg:11, p1:8270, p2:10859, pchg:31},
+      {product:"Фонарь налобный с автомобильной зарядкой HLX_002", article:283432504, ssku:"903114.HLX_002-2", gmv1:6855, gmv2:3883, growth:-43, m1:-6775, m2:-3614, mgrowth:-47, drr2:-99, drr1:-93, drrchg:6, p1:479, p2:482, pchg:1},
+      {product:"Ноутбук Vitumi 15.6\" Intel N100, 8/256, Windows 11", article:293388568, ssku:"904336.LV5PIWG02-2", gmv1:61770, gmv2:33379, growth:-46, m1:-5727, m2:-2424, mgrowth:-58, drr2:-9, drr1:-7, drrchg:2, p1:23765, p2:25034, pchg:5},
+      {product:"Кофеварка рожковая с автоматическим капучинатором TCM02EA", article:262254475, ssku:"902146.TCM02EA-2", gmv1:66747, gmv2:33830, growth:-49, m1:-3158, m2:-6685, mgrowth:112, drr2:-5, drr1:-20, drrchg:-15, p1:8086, p2:8102, pchg:0},
+      {product:"Скалка с узором, звёзды, красный", article:544299058, ssku:"904176.RP-ST-2", gmv1:2108, gmv2:0, growth:-100, m1:-7612, m2:-5582, mgrowth:-27, drr2:-361, drr1:null, drrchg:null, p1:708, p2:713, pchg:1},
+      {product:"Велосипед двухколёсный Sprinti стальная рама 14\", серый", article:864691433, ssku:"901087.WLN1489-grey-2", gmv1:18398, gmv2:0, growth:-100, m1:-14364, m2:-4459, mgrowth:-69, drr2:-78, drr1:null, drrchg:null, p1:6035, p2:6483, pchg:7},
+      {product:"Стиральная машина с инвертором и паром WFF76HW21, 7 кг", article:269607243, ssku:"904319.WFF76HW21-2", gmv1:104157, gmv2:0, growth:-100, m1:-5815, m2:-1378, mgrowth:-76, drr2:-6, drr1:null, drrchg:null, p1:26059, p2:26153, pchg:0},
+      {product:"Телевизор 55” 4К ULTRA HD MiniLED, Smart TV, TM55UFBCV51", article:445046197, ssku:"901693.TM55UFBCV51-2", gmv1:327040, gmv2:0, growth:-100, m1:-14440, m2:-16398, mgrowth:14, drr2:-4, drr1:null, drrchg:null, p1:48960, p2:49039, pchg:0}
+    ];
+
+    function formatNum(n){
+      if(n === null || n === undefined || Number.isNaN(n)) return '—';
+      return new Intl.NumberFormat('ru-RU').format(n);
+    }
+
+    function formatPct(n){
+      if(n === null || n === undefined || Number.isNaN(n)) return '—';
+      return `${n}%`;
+    }
+
+    function chipClass(v){
+      if(v === null || v === undefined || Number.isNaN(v)) return 'growth-neu';
+      if(v > 0) return 'growth-pos';
+      if(v < 0) return 'growth-neg';
+      return 'growth-neu';
+    }
+
+    function renderTable(rows){
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td class="product">${r.product}</td>
+          <td class="code">${r.article}</td>
+          <td class="code">${r.ssku}</td>
+          <td class="num">${formatNum(r.gmv1)}</td>
+          <td class="num">${formatNum(r.gmv2)}</td>
+          <td><span class="chip ${chipClass(r.growth)}">${formatPct(r.growth)}</span></td>
+          <td class="num">${formatNum(r.m1)}</td>
+          <td class="num">${formatNum(r.m2)}</td>
+          <td><span class="chip ${chipClass(r.mgrowth)}">${formatPct(r.mgrowth)}</span></td>
+          <td class="num">${formatPct(r.drr2)}</td>
+          <td class="num">${formatPct(r.drr1)}</td>
+          <td><span class="chip ${chipClass(r.drrchg)}">${formatPct(r.drrchg)}</span></td>
+          <td class="num">${formatNum(r.p1)}</td>
+          <td class="num">${formatNum(r.p2)}</td>
+          <td><span class="chip ${chipClass(r.pchg)}">${formatPct(r.pchg)}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    renderTable(data);
+
+    const topGrowth = data.filter(x => x.growth !== null).sort((a,b) => b.growth - a.growth).slice(0,10);
+    const topDecline = data.filter(x => x.growth !== null).sort((a,b) => a.growth - b.growth).slice(0,10);
+    const topMarketing = data.filter(x => x.mgrowth !== null).sort((a,b) => b.mgrowth - a.mgrowth).slice(0,10);
+    const topPrice = data.filter(x => x.pchg !== null).sort((a,b) => b.pchg - a.pchg).slice(0,10);
+
+    new Chart(document.getElementById('gmvCompareChart'), {
+      type:'bar',
+      data:{
+        labels:data.map(x => x.product.length > 28 ? x.product.slice(0,28)+'…' : x.product),
+        datasets:[
+          {label:'GMV 09.04–15.04', data:data.map(x => x.gmv1), backgroundColor:'rgba(37,99,235,.65)', borderRadius:8},
+          {label:'GMV 16.04–22.04', data:data.map(x => x.gmv2), backgroundColor:'rgba(124,58,237,.65)', borderRadius:8}
+        ]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{legend:{position:'top'}},
+        scales:{x:{display:false}, y:{beginAtZero:true}}
+      }
+    });
+
+    new Chart(document.getElementById('topGrowthChart'), {
+      type:'bar',
+      data:{
+        labels:topGrowth.map(x => x.product.slice(0,28)+'…'),
+        datasets:[{
+          label:'Рост GMV, %',
+          data:topGrowth.map(x => x.growth),
+          backgroundColor:'rgba(22,163,74,.7)',
+          borderRadius:8
+        }]
+      },
+      options:{
+        indexAxis:'y',
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{legend:{display:false}}
+      }
+    });
+
+    new Chart(document.getElementById('topDeclineChart'), {
+      type:'bar',
+      data:{
+        labels:topDecline.map(x => x.product.slice(0,28)+'…'),
+        datasets:[{
+          label:'Падение GMV, %',
+          data:topDecline.map(x => x.growth),
+          backgroundColor:'rgba(220,38,38,.7)',
+          borderRadius:8
+        }]
+      },
+      options:{
+        indexAxis:'y',
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{legend:{display:false}}
+      }
+    });
+
+    new Chart(document.getElementById('marketingChangeChart'), {
+      type:'bar',
+      data:{
+        labels:topMarketing.map(x => x.product.slice(0,24)+'…'),
+        datasets:[{
+          label:'Изменение маркетинга, %',
+          data:topMarketing.map(x => x.mgrowth),
+          backgroundColor: topMarketing.map(x => x.mgrowth >= 0 ? 'rgba(217,119,6,.7)' : 'rgba(37,99,235,.7)'),
+          borderRadius:8
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{legend:{display:false}}
+      }
+    });
+
+    new Chart(document.getElementById('priceChangeChart'), {
+      type:'line',
+      data:{
+        labels:topPrice.map(x => x.product.slice(0,24)+'…'),
+        datasets:[{
+          label:'Изменение цены, %',
+          data:topPrice.map(x => x.pchg),
+          borderColor:'rgba(124,58,237,1)',
+          backgroundColor:'rgba(124,58,237,.15)',
+          fill:true,
+          tension:.35,
+          pointRadius:4
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{legend:{display:false}}
+      }
+    });
+
+    new Chart(document.getElementById('scatterChart'), {
+      type:'scatter',
+      data:{
+        datasets:[{
+          label:'Товары',
+          data:data.map(x => ({
+            x: x.gmv2,
+            y: Math.abs(x.m2),
+            label: x.product
+          })),
+          backgroundColor:'rgba(37,99,235,.7)'
+        }]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          tooltip:{
+            callbacks:{
+              label:function(ctx){
+                const p = ctx.raw;
+                return `${p.label}: GMV ${formatNum(p.x)} ₽, маркетинг ${formatNum(p.y)} ₽`;
+              }
+            }
+          }
+        },
+        scales:{
+          x:{title:{display:true,text:'GMV 16.04–22.04'}},
+          y:{title:{display:true,text:'Маркетинг 16.04–22.04'}}
+        }
+      }
+    });
+
+    const bestList = document.getElementById('bestList');
+    const worstList = document.getElementById('worstList');
+
+    topGrowth.slice(0,5).forEach(x=>{
+      bestList.innerHTML += `
+        <div class="top-item">
+          <div>
+            <div class="name">${x.product}</div>
+            <div class="meta">GMV: ${formatNum(x.gmv1)} → ${formatNum(x.gmv2)}</div>
+          </div>
+          <div class="val pos">+${x.growth}%</div>
+        </div>
+      `;
+    });
+
+    topDecline.slice(0,5).forEach(x=>{
+      worstList.innerHTML += `
+        <div class="top-item">
+          <div>
+            <div class="name">${x.product}</div>
+            <div class="meta">GMV: ${formatNum(x.gmv1)} → ${formatNum(x.gmv2)}</div>
+          </div>
+          <div class="val neg">${x.growth}%</div>
+        </div>
+      `;
+    });
+
+    const insights = document.getElementById('insights');
+    const best = topGrowth[0];
+    const worst = topDecline[0];
+    const biggestGMV2 = [...data].sort((a,b)=>b.gmv2-a.gmv2)[0];
+    const biggestMarketing = [...data].sort((a,b)=>Math.abs(b.m2)-Math.abs(a.m2))[0];
+    const biggestPriceGrow = [...data].sort((a,b)=>b.pchg-a.pchg)[0];
+    const biggestPriceDrop = [...data].sort((a,b)=>a.pchg-b.pchg)[0];
+
+    const insightData = [
+      {type:'good', text:`Лучший рост GMV показал товар «${best.product}»: ${formatPct(best.growth)} (${formatNum(best.gmv1)} → ${formatNum(best.gmv2)}).`},
+      {type:'bad', text:`Самое сильное падение GMV у товара «${worst.product}»: ${formatPct(worst.growth)}.`},
+      {type:'info', text:`Наибольший GMV во втором периоде у товара «${biggestGMV2.product}» — ${formatNum(biggestGMV2.gmv2)} ₽.`},
+      {type:'info', text:`Самые большие маркетинговые затраты во втором периоде у товара «${biggestMarketing.product}» — ${formatNum(Math.abs(biggestMarketing.m2))} ₽.`},
+      {type:'good', text:`Максимальный рост цены у товара «${biggestPriceGrow.product}» — ${formatPct(biggestPriceGrow.pchg)}.`},
+      {type:'bad', text:`Самое заметное снижение цены у товара «${biggestPriceDrop.product}» — ${formatPct(biggestPriceDrop.pchg)}.`}
+    ];
+
+    insightData.forEach(x=>{
+      insights.innerHTML += `<div class="insight ${x.type}">${x.text}</div>`;
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    const growthFilter = document.getElementById('growthFilter');
+    const table = document.getElementById('reportTable');
+    const headers = table.querySelectorAll('thead th');
+    let currentRows = [...data];
+    let sortState = { index:-1, asc:true };
+
+    function applyFilters(){
+      const q = searchInput.value.toLowerCase().trim();
+      const mode = growthFilter.value;
+
+      currentRows = data.filter(r=>{
+        const matchText = `${r.product} ${r.article} ${r.ssku}`.toLowerCase().includes(q);
+        let matchGrowth = true;
+        if(mode === 'positive') matchGrowth = r.growth !== null && r.growth > 0;
+        if(mode === 'negative') matchGrowth = r.growth !== null && r.growth < 0;
+        if(mode === 'zero') matchGrowth = r.growth === 0 || r.growth === null;
+        return matchText && matchGrowth;
+      });
+
+      renderTable(currentRows);
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+    growthFilter.addEventListener('change', applyFilters);
+
+    function getFieldByIndex(row, index){
+      return [
+        row.product, row.article, row.ssku, row.gmv1, row.gmv2, row.growth,
+        row.m1, row.m2, row.mgrowth, row.drr2, row.drr1, row.drrchg, row.p1, row.p2, row.pchg
+      ][index];
+    }
+
+    headers.forEach((th, index)=>{
+      th.addEventListener('click', ()=>{
+        const type = th.dataset.type || 'text';
+        const asc = sortState.index === index ? !sortState.asc : true;
+        sortState = { index, asc };
+
+        currentRows.sort((a,b)=>{
+          let av = getFieldByIndex(a,index);
+          let bv = getFieldByIndex(b,index);
+
+          if(type === 'text'){
+            av = (av ?? '').toString().toLowerCase();
+            bv = (bv ?? '').toString().toLowerCase();
+            return asc ? av.localeCompare(bv,'ru') : bv.localeCompare(av,'ru');
+          } else {
+            av = av === null ? -Infinity : av;
+            bv = bv === null ? -Infinity : bv;
+            return asc ? av - bv : bv - av;
+          }
+        });
+
+        renderTable(currentRows);
+      });
+    });
+  </script>
+</body>
+</html>
